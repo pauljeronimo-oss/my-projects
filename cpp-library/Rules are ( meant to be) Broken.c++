@@ -6,10 +6,12 @@
 //
 // Controls: W/A/S/D or arrow keys = move,  M = sound on/off,  R = restart,  Esc = quit
 //
-// SOUND: put .wav files in a folder called "sounds" next to the .exe, named after the event:
+// SOUND: by default the game uses built-in beep/boop tunes (no files needed).
+//   To use your own .wav files instead, set USE_CUSTOM_WAVS = true (see the Sound section below),
+//   and put .wav files in a folder called "sounds" next to the .exe, named after the event:
 //   pickup, exit_open, poison, hit, smash, descend, rule_change, die, win
 //   (you can add numbered variants: pickup1.wav, pickup2.wav ... one is picked at random)
-// Events without a .wav file get a built-in beep tune.
+// Events without a .wav file always get the built-in beep tune.
 //
 // GOAL:   On every floor, collect ALL the pastelia (+) to unlock the exit, then reach the
 //         open exit. Survive FINAL_FLOOR floors to win. Walk into an enemy to kill it.
@@ -52,7 +54,7 @@ unique_ptr<Rule> makeRandomRule(mt19937& rng, const vector<unique_ptr<Rule>>& ac
 
 // ---------- Game state ----------
 struct Game {
-    static constexpr int RULE_INTERVAL = 60;  // turns between rule changes (was 6) - raise it for more time
+    static constexpr int RULE_INTERVAL = 10;  // turns between rule changes (was 6) - raise it for more time
     static constexpr int MAX_RULES = 2;       // rules active at once
     static constexpr int MAX_HP = 5;
     static constexpr int FINAL_FLOOR = 8;     // survive this many floors to win
@@ -400,6 +402,7 @@ unique_ptr<Rule> makeRandomRule(mt19937& rng, const vector<unique_ptr<Rule>>& ac
 // ---------- Sound (raylib audio) ----------
 struct BeepNote { int freq; int ms; };   // pitch in Hz, length in milliseconds
 static bool soundOn = true;
+static const bool USE_CUSTOM_WAVS = false;   // false = always use the built-in beep/boop tunes; true = use sounds/*.wav when they exist
 static map<string, vector<Sound>> sfx;   // event name -> one or more sounds (one is picked at random)
 
 // make a short beep tune as a raylib Sound (used when no .wav file exists for an event)
@@ -439,8 +442,9 @@ static void loadSounds() {
         const string& name = t.first;
         vector<string> files{"sounds/" + name + ".wav"};
         for (int i = 1; i <= 9; ++i) files.push_back("sounds/" + name + to_string(i) + ".wav");
-        for (auto& f : files)
-            if (FileExists(f.c_str())) sfx[name].push_back(LoadSound(f.c_str()));   // your own files win
+        if (USE_CUSTOM_WAVS)
+            for (auto& f : files)
+                if (FileExists(f.c_str())) sfx[name].push_back(LoadSound(f.c_str()));   // your own files win
         if (sfx[name].empty()) sfx[name].push_back(makeBeepSound(t.second));        // otherwise the beep tune
     }
 }
